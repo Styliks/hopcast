@@ -4,8 +4,12 @@
 
 > **Status: alpha (v0.6.2).** HopCast works well on the developer's own laptop (Windows 11, AMD Radeon 780M, an iPhone 15 Pro and an iPad) but has not been tested on much other hardware yet. Expect rough edges, and please [report them](https://github.com/Styliks/hopcast/issues).
 
-<!-- Add screenshots to docs/images/ and show them here, for example:
-![HopCast with an iPhone and an iPad side by side](docs/images/split-view.png) -->
+![HopCast front page](docs/images/frontpage.png)
+![HopCast front page in midnight theme](docs/images/frontpage_midnight.png)
+![HopCast fullscreen view](docs/images/fullscreen.png)
+![HopCast help page](docs/images/helppage.png)
+![HopCast with an iPhone and an iPad side by side](docs/images/splitview.png)
+
 
 HopCast is a free, open-source AirPlay receiver for Windows. On the iPhone or iPad you open Control Center, tap **Screen Mirroring**, choose **HopCast - Laptop**, and the screen appears in a window on your PC, shaped like the device, with sound.
 
