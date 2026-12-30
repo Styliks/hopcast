@@ -29,6 +29,7 @@ namespace HopCast
             if (on == _splitOn) return;
             _splitOn = on;
             TogSplit.IsChecked = on;
+            RailSplit.IsChecked = on;
             try
             {
                 Phone2Host.Visibility = Vis(on);
@@ -149,6 +150,9 @@ namespace HopCast
                 ContentGrid.ColumnDefinitions[1].Width = new GridLength(1.1, GridUnitType.Star);
                 StateCard.Width = 410;
                 PerfCard.Width = 410;
+                StateCard.Visibility = Visibility.Visible;
+                SplitRail.Visibility = Visibility.Collapsed;
+                PerfCard.Visibility = Vis(_settings.DeveloperMode && _settings.DevControls);
                 return;
             }
             double w1 = ScreenHost.Width, h1 = ScreenHost.Height, w2 = Frame2.ShapeWidth, h2 = Frame2.ShapeHeight;
@@ -164,10 +168,12 @@ namespace HopCast
             Frame2.Margin = new Thickness(0, m2, 0, m2);
             PillText.MaxWidth = Math.Max(110, Phone1Host.ActualWidth - 60);
             Pill2Text.MaxWidth = Math.Max(90, Phone2Host.ActualWidth - 130);
-            ContentGrid.ColumnDefinitions[0].Width = new GridLength(0.42, GridUnitType.Star);
-            ContentGrid.ColumnDefinitions[1].Width = new GridLength(1.58, GridUnitType.Star);
-            StateCard.Width = 300;
-            PerfCard.Width = 300;
+            // the Connected card makes way for a slim side panel with a fixed width, so nothing can ever be covered
+            ContentGrid.ColumnDefinitions[0].Width = new GridLength(236);
+            ContentGrid.ColumnDefinitions[1].Width = new GridLength(1, GridUnitType.Star);
+            StateCard.Visibility = Visibility.Collapsed;
+            PerfCard.Visibility = Visibility.Collapsed;
+            SplitRail.Visibility = Visibility.Visible;
         }
 
         // Each device gets its own, clearly named Disconnect button.
@@ -183,6 +189,9 @@ namespace HopCast
                 BtnDisconnect.Width = 96;
                 return;
             }
+            RailDeviceName.Text = KindOf(_deviceModel);
+            RailDot.Fill = PillDot.Fill;
+            RailStatus.Text = StatusWord(_ui);
             string k1 = KindOf(_deviceModel), k2 = _second.Kind;
             bool same = k1 == k2;
             string l1 = same ? "Disconnect 1" : "Disconnect " + k1;
@@ -195,6 +204,38 @@ namespace HopCast
             BtnDisconnect2.Width = 122;
             BtnDisconnect2.IsEnabled = _second.IsActive;
             FullDisc2.IsEnabled = _second.IsActive;
+        }
+
+        private static string StatusWord(UiState state)
+        {
+            switch (state)
+            {
+                case UiState.Connected: return "Connected";
+                case UiState.Interrupted: return "Interrupted";
+                case UiState.Detected:
+                case UiState.Connecting: return "Connecting";
+                case UiState.Disconnected: return "Disconnected";
+                case UiState.Error: return "Problem";
+                default: return "Waiting";
+            }
+        }
+
+        // ---- the side panel
+        private void Rail_Toggle(object sender, RoutedEventArgs e)
+        {
+            TogAutoRotate.IsChecked = RailAutoRotate.IsChecked;
+            TogPip.IsChecked = RailPip.IsChecked;
+            Dev_Toggle(sender, e);
+        }
+
+        private void Rail_Split(object sender, RoutedEventArgs e)
+        {
+            SetSplit(RailSplit.IsChecked == true);
+        }
+
+        private void RailPerf_Click(object sender, RoutedEventArgs e)
+        {
+            PerfPopup.IsOpen = true;
         }
     }
 }

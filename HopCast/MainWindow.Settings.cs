@@ -158,6 +158,9 @@ namespace HopCast
             _settings.AlwaysOnTop = TogPip.IsChecked == true;
             Topmost = _settings.AlwaysOnTop || _full;
             ApplyPhoneShape(_streamW, _streamH);
+            if (_second != null) _second.SetBezel(!_full);
+            RailAutoRotate.IsChecked = _settings.AutoRotate;
+            RailPip.IsChecked = _settings.AlwaysOnTop;
             _settings.Save();
         }
 

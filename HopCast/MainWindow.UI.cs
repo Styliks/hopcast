@@ -574,6 +574,7 @@ namespace HopCast
         {
             _uiLoading = true;
             VolumeSlider.Value = _settings.Volume;
+            RailVolume.Value = _settings.Volume;
             _uiLoading = false;
             RefreshVolumeLabels();
         }
@@ -582,6 +583,7 @@ namespace HopCast
         {
             VolumeText.Text = _settings.SoundOn ? _settings.Volume + "%" : "Muted";
             VolumeGlyph.Text = (_settings.SoundOn && _settings.Volume > 0) ? "\uE767" : "\uE74F";
+            RailVolumeGlyph.Text = VolumeGlyph.Text;
             FullMute.Content = _settings.SoundOn ? "Mute" : "Unmute";
         }
 
@@ -596,6 +598,10 @@ namespace HopCast
             }
             Optional("volume", () => Native.hc_set_volume(_settings.Volume));
             RefreshVolumeLabels();
+            _uiLoading = true;   // keep the two volume sliders (card and side panel) in step
+            if (!ReferenceEquals(sender, VolumeSlider)) VolumeSlider.Value = _settings.Volume;
+            if (!ReferenceEquals(sender, RailVolume)) RailVolume.Value = _settings.Volume;
+            _uiLoading = false;
         }
 
         private void Mute_Click(object sender, RoutedEventArgs e)
@@ -778,7 +784,7 @@ namespace HopCast
             BtnClip.Visibility = Vis(dev && _settings.DevSaveClip);
             FullClip.Visibility = BtnClip.Visibility;
             DevControls.Visibility = Vis(dev && _settings.DevControls);
-            PerfCard.Visibility = DevControls.Visibility;
+            PerfCard.Visibility = _splitOn ? Visibility.Collapsed : DevControls.Visibility;
             SplitPlus.Visibility = Vis(dev && _settings.DevControls && !_splitOn);   // two devices is the limit for now
             FullZoomOut.Visibility = Vis(dev && _settings.DevZoom);
             FullZoomIn.Visibility = FullZoomOut.Visibility;
@@ -786,6 +792,8 @@ namespace HopCast
             if (!(dev && _settings.DevControls) && _splitOn) SetSplit(false);
             TogAutoRotate.IsChecked = _settings.AutoRotate;
             TogPip.IsChecked = _settings.AlwaysOnTop;
+            RailAutoRotate.IsChecked = _settings.AutoRotate;
+            RailPip.IsChecked = _settings.AlwaysOnTop;
         }
 
         private void ApplyHowTo()

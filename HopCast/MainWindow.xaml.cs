@@ -471,9 +471,9 @@ namespace HopCast
             _lastFps = st.Fps;
             if (st.Width > 0) { _streamW = st.Width; _streamH = st.Height; }
             if (_ui == UiState.Connected) PillText.Text = PillConnectedText();
-            if (PerfCard.Visibility == Visibility.Visible)
+            if (PerfCard.Visibility == Visibility.Visible || PerfPopup.IsOpen)
             {
-                PerfText.Text =
+                string perf =
                     "Picture        " + st.Width + " x " + st.Height + "  " + st.Fps.ToString("F0") + " fps" + (st.CodecH265 != 0 ? "  HEVC" : "") + "\n" +
                     "HopCast adds   " + st.ViewerMs.ToString("F1") + " ms\n" +
                     "Phone > laptop " + st.ArrivalMedianMs.ToString("F0") + " ms median, " + st.ArrivalP95Ms.ToString("F0") + " ms p95\n" +
@@ -481,6 +481,8 @@ namespace HopCast
                     "Sound buffer   peak " + st.SoundPeakMs.ToString("F0") + " ms\n" +
                     "GPU            " + Native.Str(Native.hc_gpu_name()) +
                     (Native.Str(Native.hc_rec_encoder()).Length > 0 ? "\nRecorder       " + Native.Str(Native.hc_rec_encoder()) : "");
+                PerfText.Text = perf;
+                PerfText2.Text = perf;
             }
         }
     }
