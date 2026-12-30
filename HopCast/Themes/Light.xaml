@@ -1,0 +1,36 @@
+<!-- HopCast - Copyright (C) 2026 Bogdan Tanas | SPDX-License-Identifier: GPL-3.0-or-later (see the LICENSE file) -->
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <SolidColorBrush x:Key="WindowBg" Color="#EEEFF4"/>
+    <SolidColorBrush x:Key="SidebarBg" Color="#E4E6EE"/>
+    <SolidColorBrush x:Key="NavHoverBg" Color="#D9DCE6"/>
+    <SolidColorBrush x:Key="NavSelectedBg" Color="#C7D9FA"/>
+    <SolidColorBrush x:Key="NavSelectedFg" Color="#3566C9"/>
+    <SolidColorBrush x:Key="NavFg" Color="#23262E"/>
+    <SolidColorBrush x:Key="NavIcon" Color="#6E7587"/>
+    <SolidColorBrush x:Key="Text" Color="#14161B"/>
+    <SolidColorBrush x:Key="TextMuted" Color="#7A7F8E"/>
+    <SolidColorBrush x:Key="CardBg" Color="#FAFAFC"/>
+    <SolidColorBrush x:Key="CardBorder" Color="#DDDFE7"/>
+    <SolidColorBrush x:Key="RowBg" Color="#F4F5F9"/>
+    <SolidColorBrush x:Key="RowBorder" Color="#D6D9E2"/>
+    <SolidColorBrush x:Key="PillBg" Color="#3A3C42"/>
+    <SolidColorBrush x:Key="PillFg" Color="#FFFFFF"/>
+    <SolidColorBrush x:Key="ToggleOff" Color="#CBCED8"/>
+    <SolidColorBrush x:Key="ToggleBlue" Color="#4F83E8"/>
+    <SolidColorBrush x:Key="ToggleGreen" Color="#49BB65"/>
+    <SolidColorBrush x:Key="ButtonBg" Color="#F4F5F9"/>
+    <SolidColorBrush x:Key="ButtonBorder" Color="#D3D6E0"/>
+    <SolidColorBrush x:Key="ButtonHoverBg" Color="#FFFFFF"/>
+    <SolidColorBrush x:Key="ButtonFg" Color="#1C1F26"/>
+    <SolidColorBrush x:Key="ButtonIcon" Color="#6A7080"/>
+    <SolidColorBrush x:Key="InputBg" Color="#FFFFFF"/>
+    <SolidColorBrush x:Key="AccentBlue" Color="#4F83E8"/>
+    <SolidColorBrush x:Key="Danger" Color="#D64545"/>
+    <SolidColorBrush x:Key="OverlayBg" Color="#E61E2230"/>
+    <SolidColorBrush x:Key="CaptionHoverBg" Color="#1A000000"/>
+    <SolidColorBrush x:Key="CloseHoverBg" Color="#E81123"/>
+    <Color x:Key="ShadowColor">#000000</Color>
+    <Color x:Key="PhoneEdgeA">#C9CAD2</Color>
+    <Color x:Key="PhoneEdgeB">#8D8F9A</Color>
+</ResourceDictionary>

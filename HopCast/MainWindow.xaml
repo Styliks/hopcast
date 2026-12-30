@@ -1,0 +1,860 @@
+<!-- HopCast - Copyright (C) 2026 Bogdan Tanas | SPDX-License-Identifier: GPL-3.0-or-later (see the LICENSE file) -->
+<Window x:Class="HopCast.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework"
+        xmlns:local="clr-namespace:HopCast"
+        Title="HopCast" Width="1360" Height="840" MinWidth="1280" MinHeight="680"
+        WindowStyle="None" ResizeMode="CanResize" Background="{DynamicResource WindowBg}"
+        FontFamily="Segoe UI Variable Text, Segoe UI"
+        KeyDown="Window_KeyDown" PreviewKeyDown="Window_PreviewKeyDown" StateChanged="Window_StateChanged">
+    <shell:WindowChrome.WindowChrome>
+        <shell:WindowChrome CaptionHeight="40" ResizeBorderThickness="6" GlassFrameThickness="0"
+                            CornerRadius="0" UseAeroCaptionButtons="False"/>
+    </shell:WindowChrome.WindowChrome>
+
+    <Window.Resources>
+        <Style x:Key="SettingRow" TargetType="Border">
+            <Setter Property="Background" Value="{DynamicResource RowBg}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource RowBorder}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="CornerRadius" Value="14"/>
+            <Setter Property="Padding" Value="20,0"/>
+            <Setter Property="MinHeight" Value="58"/>
+            <Setter Property="Margin" Value="0,0,0,10"/>
+        </Style>
+        <Style x:Key="SectionTitle" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="19"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Foreground" Value="{DynamicResource Text}"/>
+            <Setter Property="Margin" Value="2,26,0,12"/>
+        </Style>
+        <Style x:Key="RowHint" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="Foreground" Value="{DynamicResource TextMuted}"/>
+            <Setter Property="TextWrapping" Value="Wrap"/>
+            <Setter Property="Margin" Value="0,3,0,0"/>
+        </Style>
+        <Style x:Key="RowLabel" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="16"/>
+            <Setter Property="Foreground" Value="{DynamicResource Text}"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+        </Style>
+        <Style x:Key="BarButton" TargetType="Button">
+            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="Background" Value="#33FFFFFF"/>
+            <Setter Property="Padding" Value="18,10"/>
+            <Setter Property="Margin" Value="4"/>
+            <Setter Property="FontSize" Value="14.5"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd" Background="{TemplateBinding Background}" CornerRadius="13" Padding="{TemplateBinding Padding}" RenderTransformOrigin="0.5,0.5">
+                            <Border.RenderTransform><ScaleTransform x:Name="Sc" ScaleX="1" ScaleY="1"/></Border.RenderTransform>
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#55FFFFFF"/>
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#77FFFFFF"/>
+                                <Trigger.EnterActions>
+                                <BeginStoryboard>
+                                    <Storyboard>
+                                        <DoubleAnimation Storyboard.TargetName="Sc" Storyboard.TargetProperty="ScaleX" To="0.96" Duration="0:0:0.07"/>
+                                        <DoubleAnimation Storyboard.TargetName="Sc" Storyboard.TargetProperty="ScaleY" To="0.96" Duration="0:0:0.07"/>
+                                    </Storyboard>
+                                </BeginStoryboard>
+                            </Trigger.EnterActions>
+                            <Trigger.ExitActions>
+                                <BeginStoryboard>
+                                    <Storyboard>
+                                        <DoubleAnimation Storyboard.TargetName="Sc" Storyboard.TargetProperty="ScaleX" To="1" Duration="0:0:0.18">
+                                            <DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction>
+                                        </DoubleAnimation>
+                                        <DoubleAnimation Storyboard.TargetName="Sc" Storyboard.TargetProperty="ScaleY" To="1" Duration="0:0:0.18">
+                                            <DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction>
+                                        </DoubleAnimation>
+                                    </Storyboard>
+                                </BeginStoryboard>
+                            </Trigger.ExitActions>
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter Property="Opacity" Value="0.4"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </Window.Resources>
+
+    <Grid x:Name="Root">
+
+        <!-- ============================== normal window ============================== -->
+        <Grid x:Name="Shell">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="270"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+
+            <!-- sidebar -->
+            <Border x:Name="Sidebar" Grid.Column="0" Background="{DynamicResource SidebarBg}">
+                <Grid Margin="20,22,20,26">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+                    <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="6,2,0,30">
+                        <Image Source="Assets/hopcast_logo.png" Width="48" Height="48" RenderOptions.BitmapScalingMode="NearestNeighbor">
+                            <Image.Clip>
+                                <RectangleGeometry Rect="0,0,48,48" RadiusX="12" RadiusY="12"/>
+                            </Image.Clip>
+                        </Image>
+                        <TextBlock Text="HopCast" Foreground="{DynamicResource Text}" FontSize="28" FontWeight="Light"
+                                   VerticalAlignment="Center" Margin="16,0,0,0"/>
+                    </StackPanel>
+                    <Grid Grid.Row="1" VerticalAlignment="Top">
+                    <Border x:Name="NavHighlight" Height="50" CornerRadius="12" VerticalAlignment="Top" Margin="0,3,0,0"
+                            Background="{DynamicResource NavSelectedBg}"/>
+                    <StackPanel>
+                        <RadioButton x:Name="NavDevices" GroupName="nav" Style="{StaticResource NavItem}" Tag="&#xE772;" Content="Devices" IsChecked="True" Checked="Nav_Checked"/>
+                        <RadioButton x:Name="NavHistory" GroupName="nav" Style="{StaticResource NavItem}" Tag="&#xE81C;" Content="History" Checked="Nav_Checked"/>
+                        <RadioButton x:Name="NavSettings" GroupName="nav" Style="{StaticResource NavItem}" Tag="&#xE713;" Content="Settings" Checked="Nav_Checked"/>
+                        <RadioButton x:Name="NavHelp" GroupName="nav" Style="{StaticResource NavItem}" Tag="&#xE897;" Content="Help" Checked="Nav_Checked"/>
+                    </StackPanel>
+                    </Grid>
+                    <StackPanel Grid.Row="2" Margin="14,0,0,0">
+                        <TextBlock Text="How to Connect" Foreground="{DynamicResource Text}" FontSize="20" Margin="0,0,0,10"/>
+                        <TextBlock x:Name="HowTo" Foreground="{DynamicResource Text}" FontSize="15.5" LineHeight="26" TextWrapping="Wrap"
+                                   Text="1. Connect to the same Wi-Fi."/>
+                    </StackPanel>
+                </Grid>
+            </Border>
+
+            <!-- pages -->
+            <Grid x:Name="Pages" Grid.Column="1" Background="{DynamicResource WindowBg}">
+
+                <!-- ============ Devices ============ -->
+                <Grid x:Name="PageDevices">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="46"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+
+                    <Grid x:Name="ContentGrid" Grid.Row="2" Margin="44,6,64,28">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="1.1*"/>
+                        </Grid.ColumnDefinitions>
+
+                        <!-- the card -->
+                        <StackPanel Grid.Column="0" VerticalAlignment="Center" HorizontalAlignment="Center" Margin="0,0,20,0">
+                            <Border x:Name="StateCard" Width="410" Padding="28,30,28,26" CornerRadius="28"
+                                    Background="{DynamicResource CardBg}" BorderBrush="{DynamicResource CardBorder}" BorderThickness="1">
+                                <Border.Effect>
+                                    <DropShadowEffect BlurRadius="34" ShadowDepth="7" Opacity="0.12" Color="{DynamicResource ShadowColor}"/>
+                                </Border.Effect>
+                                <StackPanel>
+                                    <TextBlock x:Name="CardTitle" Text="Waiting for iPhone" FontSize="31" FontWeight="Light"
+                                               Foreground="{DynamicResource Text}" HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap"/>
+                                    <TextBlock x:Name="CardSubtitle" Text="" FontSize="18" Foreground="{DynamicResource TextMuted}"
+                                               HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" Margin="0,5,0,0"/>
+                                    <Grid x:Name="VolumeRow" Margin="0,20,0,0">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto"/>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <Button x:Name="VolumeButton" Style="{StaticResource IconButton}" Click="Mute_Click" ToolTip="Mute or unmute HopCast">
+                                            <TextBlock x:Name="VolumeGlyph" Text="&#xE767;" FontFamily="{StaticResource IconFont}" FontSize="18"/>
+                                        </Button>
+                                        <Slider x:Name="VolumeSlider" Grid.Column="1" Style="{StaticResource VolumeSlider}" Margin="14,0,10,0" ValueChanged="Volume_Changed"
+                                                ToolTip="HopCast's own volume, separate from Windows and from the iPhone"/>
+                                        <TextBlock x:Name="VolumeText" Grid.Column="2" Text="100%" Width="44" TextAlignment="Right"
+                                                   Foreground="{DynamicResource TextMuted}" FontSize="14" VerticalAlignment="Center"/>
+                                    </Grid>
+                                    <StackPanel x:Name="DevControls" Margin="0,26,0,0" Visibility="Collapsed">
+                                        <Border Style="{StaticResource SettingRow}" MinHeight="54" Padding="18,0">
+                                            <Grid>
+                                                <TextBlock Text="Auto-Rotate" Style="{StaticResource RowLabel}" FontSize="18"/>
+                                                <ToggleButton x:Name="TogAutoRotate" Style="{StaticResource Switch}" HorizontalAlignment="Right"
+                                                              VerticalAlignment="Center" Click="Dev_Toggle"/>
+                                            </Grid>
+                                        </Border>
+                                        <Border Style="{StaticResource SettingRow}" MinHeight="54" Padding="18,0">
+                                            <Grid>
+                                                <TextBlock Text="Always on Top (PiP)" Style="{StaticResource RowLabel}" FontSize="18"/>
+                                                <ToggleButton x:Name="TogPip" Style="{StaticResource Switch}" HorizontalAlignment="Right"
+                                                              VerticalAlignment="Center" Click="Dev_Toggle"/>
+                                            </Grid>
+                                        </Border>
+                                        <Border Style="{StaticResource SettingRow}" MinHeight="54" Padding="18,0" Margin="0">
+                                            <Grid>
+                                                <TextBlock Text="Split View" Style="{StaticResource RowLabel}" FontSize="18"/>
+                                                <ToggleButton x:Name="TogSplit" Style="{StaticResource Switch}" HorizontalAlignment="Right" VerticalAlignment="Center" Click="Split_Toggle"
+                                                              ToolTip="Show a second iPhone or iPad next to this one"/>
+                                            </Grid>
+                                        </Border>
+                                    </StackPanel>
+                                </StackPanel>
+                            </Border>
+                            <Border x:Name="PerfCard" Width="410" Margin="0,16,0,0" Padding="22,16" CornerRadius="20" Visibility="Collapsed"
+                                    Background="{DynamicResource CardBg}" BorderBrush="{DynamicResource CardBorder}" BorderThickness="1">
+                                <StackPanel>
+                                    <TextBlock Text="Performance" FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource Text}" Margin="0,0,0,8"/>
+                                    <TextBlock x:Name="PerfText" FontFamily="Consolas" FontSize="13" LineHeight="19"
+                                               Foreground="{DynamicResource TextMuted}"/>
+                                </StackPanel>
+                            </Border>
+                        </StackPanel>
+
+                        <!-- the phone -->
+                        <Grid Grid.Column="1">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="*"/>
+                                <RowDefinition Height="Auto"/>
+                            </Grid.RowDefinitions>
+                            <Border x:Name="Pill" Grid.Row="0" Grid.Column="1" HorizontalAlignment="Center" Margin="0,0,0,16" Padding="20,11"
+                                    CornerRadius="15" Background="{DynamicResource PillBg}">
+                                <StackPanel Orientation="Horizontal">
+                                    <Ellipse x:Name="PillDot" Width="12" Height="12" Fill="#7B8094" Margin="0,0,11,0" VerticalAlignment="Center"/>
+                                    <TextBlock x:Name="PillText" Foreground="{DynamicResource PillFg}" FontSize="16.5" Text="Starting..." TextTrimming="CharacterEllipsis"/>
+                                </StackPanel>
+                            </Border>
+                            <StackPanel x:Name="SplitPlus" Grid.Row="1" Grid.Column="0" VerticalAlignment="Center" Margin="0,0,14,0" Visibility="Collapsed">
+                                <Button Style="{StaticResource SecondaryButton}" Width="58" Height="58" Padding="0" Click="Split_Click"
+                                        ToolTip="Show a second iPhone or iPad next to this one">
+                                    <TextBlock Text="&#xE710;" FontFamily="{StaticResource IconFont}" FontSize="20"/>
+                                </Button>
+                                <TextBlock Text="Split View" Foreground="{DynamicResource Text}" FontSize="16" HorizontalAlignment="Center" Margin="0,8,0,0"/>
+                            </StackPanel>
+                            <Grid x:Name="PhoneHostNormal" Grid.Row="1" Grid.Column="1">
+                                <Grid x:Name="PhoneArea" SizeChanged="PhoneArea_SizeChanged">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="0"/>
+                                    </Grid.ColumnDefinitions>
+                                <Grid x:Name="Phone1Host" Grid.Column="0">
+                                        <Grid.RowDefinitions>
+                                            <RowDefinition Height="Auto"/>
+                                            <RowDefinition Height="*"/>
+                                        </Grid.RowDefinitions>
+                                        <Viewbox x:Name="PhoneView" Grid.Row="1" Stretch="Uniform" StretchDirection="Both">
+                                    <Grid x:Name="PhoneRoot" Margin="24,16,24,16">
+                                        <Grid x:Name="SideButtons">
+                                            <Border Width="14" Height="70" CornerRadius="7" Background="{DynamicResource ToggleOff}"
+                                                    HorizontalAlignment="Left" VerticalAlignment="Top" Margin="-10,300,0,0"/>
+                                            <Border Width="14" Height="130" CornerRadius="7" Background="{DynamicResource ToggleOff}"
+                                                    HorizontalAlignment="Left" VerticalAlignment="Top" Margin="-10,470,0,0"/>
+                                            <Border Width="14" Height="130" CornerRadius="7" Background="{DynamicResource ToggleOff}"
+                                                    HorizontalAlignment="Left" VerticalAlignment="Top" Margin="-10,640,0,0"/>
+                                            <Border Width="14" Height="210" CornerRadius="7" Background="{DynamicResource ToggleOff}"
+                                                    HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,560,-10,0"/>
+                                        </Grid>
+                                        <Border x:Name="PhoneOuter" Padding="10" CornerRadius="190">
+                                            <Border.Background>
+                                                <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                                                    <GradientStop Color="{DynamicResource PhoneEdgeA}" Offset="0"/>
+                                                    <GradientStop Color="{DynamicResource PhoneEdgeB}" Offset="0.5"/>
+                                                    <GradientStop Color="{DynamicResource PhoneEdgeA}" Offset="1"/>
+                                                </LinearGradientBrush>
+                                            </Border.Background>
+                                            <Border x:Name="PhoneBezel" Background="#09090B" Padding="34" CornerRadius="180">
+                                                <Grid x:Name="ScreenHost" Width="996" Height="2160" Background="Black">
+                                                    <Image x:Name="Preview" Stretch="Uniform"/>
+                                                    <Grid x:Name="IdlePanel" Background="#0B0C10">
+                                                        <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
+                                                            <Image Source="Assets/hopcast_logo.png" Width="230" Height="230" Opacity="0.9"
+                                                                   RenderOptions.BitmapScalingMode="NearestNeighbor">
+                                                                <Image.Clip>
+                                                                    <RectangleGeometry Rect="0,0,230,230" RadiusX="52" RadiusY="52"/>
+                                                                </Image.Clip>
+                                                            </Image>
+                                                            <TextBlock x:Name="IdleText" Text="Waiting for iPhone" Foreground="#9AA0B5" FontSize="58"
+                                                                       FontWeight="Light" HorizontalAlignment="Center" Margin="0,46,0,0"/>
+                                                        </StackPanel>
+                                                    </Grid>
+                                                    <Border x:Name="Island" Background="Black" Width="320" Height="94" CornerRadius="47"
+                                                            HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,28,0,0"/>
+                                                </Grid>
+                                            </Border>
+                                        </Border>
+                                    </Grid>
+                                </Viewbox>
+                                    </Grid>
+                                <Grid x:Name="Phone2Host" Grid.Column="1" Visibility="Collapsed" Margin="14,0,0,0">
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto"/>
+                                        <RowDefinition Height="*"/>
+                                    </Grid.RowDefinitions>
+                                    <Border x:Name="Pill2" HorizontalAlignment="Center" Margin="0,0,0,12" Padding="16,6,8,6" CornerRadius="14" Background="{DynamicResource PillBg}">
+                                        <StackPanel Orientation="Horizontal">
+                                            <Ellipse x:Name="Pill2Dot" Width="10" Height="10" Fill="#7B8094" Margin="0,0,10,0" VerticalAlignment="Center"/>
+                                            <TextBlock x:Name="Pill2Text" Foreground="{DynamicResource PillFg}" FontSize="14" VerticalAlignment="Center" MaxWidth="280"
+                                                       TextTrimming="CharacterEllipsis" Text="Second device"/>
+                                            <Button x:Name="Mute2Button" Style="{StaticResource IconButton}" Width="30" Height="30" Margin="10,0,0,0" Click="Mute2_Click" ToolTip="Sound of the second device">
+                                                <TextBlock x:Name="Mute2Glyph" Text="&#xE74F;" FontFamily="{StaticResource IconFont}" FontSize="14"/>
+                                            </Button>
+                                            <Button x:Name="Disc2Button" Style="{StaticResource IconButton}" Width="30" Height="30" Margin="4,0,0,0" Click="Disc2_Click" ToolTip="Disconnect the second device">
+                                                <TextBlock Text="&#xE7E8;" FontFamily="{StaticResource IconFont}" FontSize="14"/>
+                                            </Button>
+                                        </StackPanel>
+                                    </Border>
+                                    <local:PhoneFrame x:Name="Frame2" Grid.Row="1"/>
+                                </Grid>
+                                </Grid>
+                            </Grid>
+                            <StackPanel x:Name="ActionRow" Grid.Row="2" Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,20,0,0">
+                                <Button x:Name="BtnFull" Style="{StaticResource ActionButton}" Tag="&#xE740;" Content="Full Screen" Click="Full_Click"/>
+                                <Button x:Name="BtnShot" Style="{StaticResource ActionButton}" Tag="&#xE722;" Content="Screenshot" Click="Shot_Click" Visibility="Collapsed"/>
+                                <Button x:Name="BtnRecord" Style="{StaticResource ActionButton}" Tag="&#xE7C8;" Content="Record" Click="Record_Click" Visibility="Collapsed"/>
+                                <Button x:Name="BtnClip" Style="{StaticResource ActionButton}" Tag="&#xE74E;" Content="Save Clip" Click="Clip_Click" Visibility="Collapsed"/>
+                                <Button x:Name="BtnDisconnect" Style="{StaticResource ActionButton}" Tag="&#xE7E8;" Content="Disconnect" Click="Disconnect_Click"/>
+                            <Button x:Name="BtnDisconnect2" Style="{StaticResource ActionButton}" Tag="&#xE7E8;" Content="Disconnect 2" Click="Disc2_Click" Visibility="Collapsed"/>
+                            </StackPanel>
+                        </Grid>
+                    </Grid>
+
+
+                </Grid>
+
+                <!-- ============ History ============ -->
+                <Grid x:Name="PageHistory" Visibility="Collapsed" Margin="56,64,56,32">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+                    <TextBlock Text="History" FontSize="36" FontWeight="Light" Foreground="{DynamicResource Text}"/>
+                    <ScrollViewer Grid.Row="1" Margin="0,24,0,18" VerticalScrollBarVisibility="Auto">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="1000*" MaxWidth="820"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <StackPanel>
+                                <TextBlock x:Name="HistoryEmpty" Text="No sessions yet. Connect an iPhone and it will show up here."
+                                           FontSize="16" Foreground="{DynamicResource TextMuted}"/>
+                                <ItemsControl x:Name="HistoryList">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Border Style="{StaticResource SettingRow}" Padding="22,12" Tag="{Binding Index}" MouseLeftButtonUp="HistoryRow_Click" Background="{DynamicResource RowBg}">
+                                                <Grid>
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="*"/>
+                                                        <ColumnDefinition Width="Auto"/>
+                                                    </Grid.ColumnDefinitions>
+                                                    <StackPanel VerticalAlignment="Center" Margin="0,0,24,0">
+                                                        <TextBlock Text="{Binding Title}" FontSize="17" Foreground="{DynamicResource Text}"/>
+                                                        <TextBlock Text="{Binding Subtitle}" FontSize="14" Foreground="{DynamicResource TextMuted}" Margin="0,3,0,0"/>
+                                                    </StackPanel>
+                                                    <StackPanel Grid.Column="1" VerticalAlignment="Center" HorizontalAlignment="Right">
+                                                        <TextBlock Text="{Binding When}" FontSize="14" Foreground="{DynamicResource TextMuted}" TextAlignment="Right"/>
+                                                        <TextBlock Text="{Binding Hint}" FontSize="13" Foreground="{DynamicResource NavSelectedFg}" TextAlignment="Right" Margin="0,3,0,0"/>
+                                                    </StackPanel>
+                                                </Grid>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                        </Grid>
+                    </ScrollViewer>
+                    <StackPanel Grid.Row="2" Orientation="Horizontal">
+                        <Button Style="{StaticResource SecondaryButton}" Content="Screenshots folder" Click="OpenCaptures_Click"/>
+                        <Button Style="{StaticResource SecondaryButton}" Content="Recordings folder" Click="OpenRecordings_Click" Margin="10,0,0,0"/>
+                        <Button Style="{StaticResource SecondaryButton}" Content="Clear history" Click="ClearHistory_Click" Margin="10,0,0,0"/>
+                    </StackPanel>
+                </Grid>
+
+                <!-- ============ Settings ============ -->
+                <ScrollViewer x:Name="PageSettings" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
+                    <Grid Margin="56,64,56,40">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="1000*" MaxWidth="820"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <StackPanel>
+                            <TextBlock Text="Settings" FontSize="36" FontWeight="Light" Foreground="{DynamicResource Text}"/>
+                            <TextBlock Text="General" Style="{StaticResource SectionTitle}"/>
+                            <Border Style="{StaticResource SettingRow}">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel VerticalAlignment="Center" Margin="0,12,24,12">
+                                        <TextBlock Text="Device Name" Style="{StaticResource RowLabel}"/>
+                                    </StackPanel>
+                                    <TextBox x:Name="SetDeviceName" Grid.Column="1" VerticalAlignment="Center" Style="{StaticResource Field}" Width="260"/>
+                                </Grid>
+                            </Border>
+                            <Border Style="{StaticResource SettingRow}">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel VerticalAlignment="Center" Margin="0,12,24,12">
+                                        <TextBlock Text="Auto-Accept Connections" Style="{StaticResource RowLabel}"/>
+                                    <TextBlock Text="Off: the iPhone must enter a 4-digit code shown here" Style="{StaticResource RowHint}"/>
+                                    </StackPanel>
+                                    <ToggleButton x:Name="SetAutoAccept" Grid.Column="1" VerticalAlignment="Center" Style="{StaticResource SwitchGreen}"/>
+                                </Grid>
+                            </Border>
+                            <TextBlock Text="Display &amp; Streaming" Style="{StaticResource SectionTitle}"/>
+                            <Border Style="{StaticResource SettingRow}">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel VerticalAlignment="Center" Margin="0,12,24,12">
+                                        <TextBlock Text="Resolution" Style="{StaticResource RowLabel}"/>
+                                    <TextBlock Text="The largest size we offer; the iPhone decides the final size" Style="{StaticResource RowHint}"/>
+                                    </StackPanel>
+                                    <ComboBox x:Name="SetResolution" Grid.Column="1" VerticalAlignment="Center" Style="{StaticResource Dropdown}" Width="260"><ComboBoxItem Content="4K (best)" Tag="4K"/><ComboBoxItem Content="1080p (lighter)" Tag="1080p"/></ComboBox>
+                                </Grid>
+                            </Border>
+                            <Border Style="{StaticResource SettingRow}">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel VerticalAlignment="Center" Margin="0,12,24,12">
+                                        <TextBlock Text="Frame Rate" Style="{StaticResource RowLabel}"/>
+                                    </StackPanel>
+                                    <ComboBox x:Name="SetFrameRate" Grid.Column="1" VerticalAlignment="Center" Style="{StaticResource Dropdown}" Width="260"><ComboBoxItem Content="60 FPS" Tag="60"/><ComboBoxItem Content="30 FPS" Tag="30"/></ComboBox>
+                                </Grid>
+                            </Border>
+                            <Border Style="{StaticResource SettingRow}">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel VerticalAlignment="Center" Margin="0,12,24,12">
+                                        <TextBlock Text="Low Latency Mode" Style="{StaticResource RowLabel}"/>
+                                    <TextBlock Text="On: show each picture the moment it arrives. Off: hold it 40 ms for smoother motion" Style="{StaticResource RowHint}"/>
+                                    </StackPanel>
+                                    <ToggleButton x:Name="SetLowLatency" Grid.Column="1" VerticalAlignment="Center" Style="{StaticResource SwitchGreen}"/>
+                                </Grid>
+                            </Border>
+                            <TextBlock Text="Audio &amp; Network" Style="{StaticResource SectionTitle}"/>
+                            <Border Style="{StaticResource SettingRow}">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel VerticalAlignment="Center" Margin="0,12,24,12">
+                                        <TextBlock Text="Audio Output" Style="{StaticResource RowLabel}"/>
+                                    </StackPanel>
+                                    <ComboBox x:Name="SetAudioOutput" Grid.Column="1" VerticalAlignment="Center" Style="{StaticResource Dropdown}" Width="260"/>
+                                </Grid>
+                            </Border>
+                            <TextBlock Text="Appearance" Style="{StaticResource SectionTitle}"/>
+                            <Border Style="{StaticResource SettingRow}">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel VerticalAlignment="Center" Margin="0,12,24,12">
+                                        <TextBlock Text="Theme" Style="{StaticResource RowLabel}"/>
+                                    </StackPanel>
+                                    <ComboBox x:Name="SetTheme" Grid.Column="1" VerticalAlignment="Center" Style="{StaticResource Dropdown}" Width="260"><ComboBoxItem Content="Light" Tag="Light"/><ComboBoxItem Content="Dark" Tag="Dark"/><ComboBoxItem Content="Midnight (black and grey)" Tag="Midnight"/><ComboBoxItem Content="Follow Windows" Tag="System"/></ComboBox>
+                                </Grid>
+                            </Border>
+                            <Border Style="{StaticResource SettingRow}">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel VerticalAlignment="Center" Margin="0,12,24,12">
+                                        <TextBlock Text="Cover the taskbar when maximized" Style="{StaticResource RowLabel}"/>
+                                    <TextBlock Text="Off: the window stops above the taskbar. Full screen always covers it" Style="{StaticResource RowHint}"/>
+                                    </StackPanel>
+                                    <ToggleButton x:Name="SetCoverTaskbar" Grid.Column="1" VerticalAlignment="Center" Style="{StaticResource SwitchGreen}"/>
+                                </Grid>
+                            </Border>
+                            <Border Style="{StaticResource SettingRow}">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel VerticalAlignment="Center" Margin="0,12,24,12">
+                                        <TextBlock Text="Startup animation" Style="{StaticResource RowLabel}"/>
+                                        <TextBlock Text="The bunny hops in when HopCast opens" Style="{StaticResource RowHint}"/>
+                                    </StackPanel>
+                                    <ToggleButton x:Name="SetStartup" Grid.Column="1" VerticalAlignment="Center" Style="{StaticResource SwitchGreen}"/>
+                                </Grid>
+                            </Border>
+                            <TextBlock Text="Keyboard shortcuts" Style="{StaticResource SectionTitle}"/>
+                            <StackPanel x:Name="ShortcutList"/>
+                            <StackPanel Orientation="Horizontal" Margin="0,2,0,0">
+                                <Button Style="{StaticResource SecondaryButton}" Content="Reset to defaults" Click="ShortcutReset_Click"/>
+                                <TextBlock Style="{StaticResource RowHint}" VerticalAlignment="Center" Margin="14,0,0,0"
+                                           Text="Click a shortcut, then press the keys. Backspace clears it."/>
+                            </StackPanel>
+                            <TextBlock Text="Developer" Style="{StaticResource SectionTitle}"/>
+                            <Border Style="{StaticResource SettingRow}">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel VerticalAlignment="Center" Margin="0,12,24,12">
+                                        <TextBlock Text="Developer mode" Style="{StaticResource RowLabel}"/>
+                                    <TextBlock Text="Unlocks Screenshot, Record, Save Clip and extra controls on the Devices page" Style="{StaticResource RowHint}"/>
+                                    </StackPanel>
+                                    <ToggleButton x:Name="SetDeveloper" Grid.Column="1" VerticalAlignment="Center" Style="{StaticResource SwitchGreen}" Click="SetDeveloper_Click"/>
+                                </Grid>
+                            </Border>
+                            <StackPanel x:Name="DevSubPanel" Margin="26,0,0,0" Visibility="Collapsed">
+                            <Border Style="{StaticResource SettingRow}">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel VerticalAlignment="Center" Margin="0,12,24,12">
+                                        <TextBlock Text="Screenshot button" Style="{StaticResource RowLabel}"/>
+                                    </StackPanel>
+                                    <ToggleButton x:Name="SetDevScreenshot" Grid.Column="1" VerticalAlignment="Center" Style="{StaticResource SwitchGreen}"/>
+                                </Grid>
+                            </Border>
+                            <Border Style="{StaticResource SettingRow}">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel VerticalAlignment="Center" Margin="0,12,24,12">
+                                        <TextBlock Text="Record button" Style="{StaticResource RowLabel}"/>
+                                    </StackPanel>
+                                    <ToggleButton x:Name="SetDevRecord" Grid.Column="1" VerticalAlignment="Center" Style="{StaticResource SwitchGreen}"/>
+                                </Grid>
+                            </Border>
+                            <Border Style="{StaticResource SettingRow}">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel VerticalAlignment="Center" Margin="0,12,24,12">
+                                        <TextBlock Text="Save Clip button" Style="{StaticResource RowLabel}"/>
+                                    </StackPanel>
+                                    <ToggleButton x:Name="SetDevSaveClip" Grid.Column="1" VerticalAlignment="Center" Style="{StaticResource SwitchGreen}"/>
+                                </Grid>
+                            </Border>
+                            <Border Style="{StaticResource SettingRow}">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel VerticalAlignment="Center" Margin="0,12,24,12">
+                                        <TextBlock Text="Controls and Performance cards" Style="{StaticResource RowLabel}"/>
+                                    </StackPanel>
+                                    <ToggleButton x:Name="SetDevControls" Grid.Column="1" VerticalAlignment="Center" Style="{StaticResource SwitchGreen}"/>
+                                </Grid>
+                            </Border>
+                            <Border Style="{StaticResource SettingRow}">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel VerticalAlignment="Center" Margin="0,12,24,12">
+                                        <TextBlock Text="Session reports in History" Style="{StaticResource RowLabel}"/>
+                                        <TextBlock Text="Click a past session in History to see its technical report" Style="{StaticResource RowHint}"/>
+                                    </StackPanel>
+                                    <ToggleButton x:Name="SetDevReports" Grid.Column="1" VerticalAlignment="Center" Style="{StaticResource SwitchGreen}"/>
+                                </Grid>
+                            </Border>
+                            <Border Style="{StaticResource SettingRow}">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel VerticalAlignment="Center" Margin="0,12,24,12">
+                                        <TextBlock Text="Magnifier in full screen" Style="{StaticResource RowLabel}"/>
+                                        <TextBlock Text="Zoom in beyond the screen edges with the mouse wheel or the Zoom buttons, drag to move around" Style="{StaticResource RowHint}"/>
+                                    </StackPanel>
+                                    <ToggleButton x:Name="SetDevZoom" Grid.Column="1" VerticalAlignment="Center" Style="{StaticResource SwitchGreen}"/>
+                                </Grid>
+                            </Border>
+                            <Border Style="{StaticResource SettingRow}">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel VerticalAlignment="Center" Margin="0,12,24,12">
+                                        <TextBlock Text="Save Clip length" Style="{StaticResource RowLabel}"/>
+                                    </StackPanel>
+                                    <ComboBox x:Name="SetClipLength" Grid.Column="1" VerticalAlignment="Center" Style="{StaticResource Dropdown}" Width="200"><ComboBoxItem Content="Last 15 seconds" Tag="15"/><ComboBoxItem Content="Last 30 seconds" Tag="30"/><ComboBoxItem Content="Last 60 seconds" Tag="60"/></ComboBox>
+                                </Grid>
+                            </Border>
+                            <Border Style="{StaticResource SettingRow}">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel VerticalAlignment="Center" Margin="0,12,24,12">
+                                        <TextBlock Text="Recording encoder" Style="{StaticResource RowLabel}"/>
+                                    <TextBlock Text="Automatic uses your GPU when it can. Choose Software if a recording will not play" Style="{StaticResource RowHint}"/>
+                                    </StackPanel>
+                                    <ComboBox x:Name="SetRecEncoder" Grid.Column="1" VerticalAlignment="Center" Style="{StaticResource Dropdown}" Width="260"><ComboBoxItem Content="Automatic (GPU if available)" Tag="auto"/><ComboBoxItem Content="Software (most compatible)" Tag="software"/></ComboBox>
+                                </Grid>
+                            </Border>
+                                <TextBlock Style="{StaticResource RowHint}" Margin="4,0,0,6"
+                                           Text="While Save Clip is on, HopCast keeps the last seconds of what you see in memory so you can save them at any moment."/>
+                            </StackPanel>
+
+                            <StackPanel Orientation="Horizontal" Margin="0,26,0,0">
+                                <Button x:Name="SaveButton" Style="{StaticResource PrimaryButton}" Content="Save Changes" Click="Save_Click"/>
+                                <TextBlock x:Name="SaveNote" FontSize="14" Foreground="{DynamicResource TextMuted}" VerticalAlignment="Center" Margin="16,0,0,0"/>
+                            </StackPanel>
+                        </StackPanel>
+                    </Grid>
+                </ScrollViewer>
+
+                <!-- ============ Help ============ -->
+                <ScrollViewer x:Name="PageHelp" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
+                    <Grid Margin="56,64,56,40">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="1000*" MaxWidth="820"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <StackPanel>
+                        <TextBlock Text="Help" FontSize="36" FontWeight="Light" Foreground="{DynamicResource Text}"/>
+                        <Border x:Name="HelpCard" Margin="0,22,0,0" Padding="28,22,28,22" CornerRadius="26"
+                                Background="{DynamicResource CardBg}" BorderBrush="{DynamicResource CardBorder}" BorderThickness="1">
+                            <StackPanel>
+                                <Grid>
+                                    <TextBlock Text="How to connect" FontSize="20" FontWeight="SemiBold" Foreground="{DynamicResource Text}" VerticalAlignment="Center"/>
+                                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                                        <RadioButton x:Name="HelpTabCable" GroupName="helptab" Style="{StaticResource HelpTab}" Content="Cable" IsChecked="True" Checked="HelpTab_Checked"/>
+                                        <RadioButton x:Name="HelpTabWifi" GroupName="helptab" Style="{StaticResource HelpTab}" Content="Wi-Fi" Checked="HelpTab_Checked"/>
+                                    </StackPanel>
+                                </Grid>
+                                <Viewbox Stretch="Uniform" MaxHeight="300" Margin="0,10,0,0">
+                                    <Canvas x:Name="HelpStage" Width="560" Height="260">
+                                        <!-- laptop -->
+                                        <Border Canvas.Left="36" Canvas.Top="52" Width="196" Height="122" CornerRadius="10" BorderThickness="3"
+                                                BorderBrush="{DynamicResource NavIcon}" Background="{DynamicResource WindowBg}">
+                                            <StackPanel x:Name="LapMirror" Opacity="0" Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                                <Border Width="40" Height="78" CornerRadius="9" BorderThickness="2" BorderBrush="{DynamicResource Text}" Background="#14161B">
+                                                    <TextBlock Text="&#xE73E;" FontFamily="{StaticResource IconFont}" Foreground="#49BB65" FontSize="22"
+                                                               HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                                </Border>
+                                                <TextBlock Text="Connected" Foreground="#49BB65" FontSize="15" FontWeight="SemiBold" VerticalAlignment="Center" Margin="12,0,0,0"/>
+                                            </StackPanel>
+                                        </Border>
+                                        <Border Canvas.Left="14" Canvas.Top="176" Width="240" Height="10" CornerRadius="5" Background="{DynamicResource NavIcon}"/>
+                                        <!-- the cable (drawn on) and the Wi-Fi waves -->
+                                        <Path x:Name="HelpCable" Stroke="{DynamicResource Text}" StrokeThickness="6" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                                              StrokeDashArray="80,80" StrokeDashOffset="80" Opacity="0.8" Data="M 248,181 C 336,181 340,250 452,228"/>
+                                        <Border x:Name="HelpCableTip" Canvas.Left="440" Canvas.Top="222" Width="24" Height="14" CornerRadius="3" Background="{DynamicResource Text}" Opacity="0"/>
+                                        <Canvas x:Name="HelpWifi" Visibility="Collapsed">
+                                            <Path x:Name="HelpArc1" Stroke="{DynamicResource Text}" StrokeThickness="6" StrokeStartLineCap="Round" StrokeEndLineCap="Round" Opacity="0" Data="M 306,160 A 24,24 0 0 1 354,160"/>
+                                            <Path x:Name="HelpArc2" Stroke="{DynamicResource Text}" StrokeThickness="6" StrokeStartLineCap="Round" StrokeEndLineCap="Round" Opacity="0" Data="M 284,160 A 46,46 0 0 1 376,160"/>
+                                            <Path x:Name="HelpArc3" Stroke="{DynamicResource Text}" StrokeThickness="6" StrokeStartLineCap="Round" StrokeEndLineCap="Round" Opacity="0" Data="M 262,160 A 68,68 0 0 1 398,160"/>
+                                            <Ellipse x:Name="HelpArcDot" Canvas.Left="325" Canvas.Top="155" Width="10" Height="10" Fill="{DynamicResource Text}" Opacity="0"/>
+                                        </Canvas>
+                                        <!-- the iPhone -->
+                                        <Border Canvas.Left="404" Canvas.Top="26" Width="96" Height="196" CornerRadius="22" BorderThickness="4" BorderBrush="{DynamicResource NavIcon}" Background="#0B0B0D"/>
+                                        <Border Canvas.Left="438" Canvas.Top="33" Width="28" Height="8" CornerRadius="4" Background="Black"/>
+                                        <Canvas x:Name="PhSettings" Canvas.Left="409" Canvas.Top="31" Width="86" Height="186" Opacity="0">
+                                            <TextBlock Text="Personal Hotspot" Canvas.Left="8" Canvas.Top="42" Foreground="White" FontSize="9" FontWeight="SemiBold"/>
+                                            <Border Canvas.Left="6" Canvas.Top="62" Width="74" Height="36" CornerRadius="9" Background="#22FFFFFF">
+                                                <Grid Margin="8,0,6,0">
+                                                    <TextBlock Text="Allow Others to Join" TextWrapping="Wrap" Width="38" Foreground="White" FontSize="8" VerticalAlignment="Center" HorizontalAlignment="Left"/>
+                                                    <Border x:Name="HotspotTrack" Width="26" Height="15" CornerRadius="8" HorizontalAlignment="Right" VerticalAlignment="Center" Background="#55586A">
+                                                        <Border x:Name="HotspotThumb" Width="11" Height="11" CornerRadius="6" Background="White" HorizontalAlignment="Left" Margin="2,0,0,0"/>
+                                                    </Border>
+                                                </Grid>
+                                            </Border>
+                                        </Canvas>
+                                        <Canvas x:Name="PhControl" Canvas.Left="409" Canvas.Top="31" Width="86" Height="186" Opacity="0">
+                                            <Border Canvas.Left="8" Canvas.Top="46" Width="32" Height="32" CornerRadius="9" Background="#33FFFFFF"/>
+                                            <Border x:Name="MirrorTile" Canvas.Left="46" Canvas.Top="46" Width="32" Height="32" CornerRadius="9" Background="#33FFFFFF">
+                                                <TextBlock Text="&#xE8AF;" FontFamily="{StaticResource IconFont}" Foreground="White" FontSize="15" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                            </Border>
+                                            <Border Canvas.Left="8" Canvas.Top="84" Width="32" Height="32" CornerRadius="9" Background="#33FFFFFF"/>
+                                            <Border Canvas.Left="46" Canvas.Top="84" Width="32" Height="32" CornerRadius="9" Background="#33FFFFFF"/>
+                                            <Ellipse x:Name="MirrorPulse" Canvas.Left="44" Canvas.Top="44" Width="36" Height="36" Stroke="#8FB1FF" StrokeThickness="2" Opacity="0" RenderTransformOrigin="0.5,0.5">
+                                                <Ellipse.RenderTransform>
+                                                    <ScaleTransform x:Name="PulseScale" ScaleX="1" ScaleY="1"/>
+                                                </Ellipse.RenderTransform>
+                                            </Ellipse>
+                                        </Canvas>
+                                        <Canvas x:Name="PhList" Canvas.Left="409" Canvas.Top="31" Width="86" Height="186" Opacity="0">
+                                            <TextBlock Text="Screen Mirroring" Canvas.Left="8" Canvas.Top="38" Foreground="White" FontSize="9" FontWeight="SemiBold"/>
+                                            <Border Canvas.Left="6" Canvas.Top="60" Width="74" Height="24" CornerRadius="7" Background="#22FFFFFF">
+                                                <TextBlock Text="Living Room TV" Foreground="#CCFFFFFF" FontSize="8" VerticalAlignment="Center" Margin="8,0,0,0"/>
+                                            </Border>
+                                            <Border x:Name="ListRow" Canvas.Left="6" Canvas.Top="90" Width="74" Height="24" CornerRadius="7" Background="#22FFFFFF">
+                                                <TextBlock Text="HopCast - Laptop" Foreground="White" FontSize="8" FontWeight="SemiBold" VerticalAlignment="Center" Margin="8,0,0,0"/>
+                                            </Border>
+                                            <Border Canvas.Left="6" Canvas.Top="120" Width="74" Height="24" CornerRadius="7" Background="#22FFFFFF">
+                                                <TextBlock Text="Kitchen speaker" Foreground="#CCFFFFFF" FontSize="8" VerticalAlignment="Center" Margin="8,0,0,0"/>
+                                            </Border>
+                                        </Canvas>
+                                        <!-- the finger -->
+                                        <Ellipse x:Name="Tap" Canvas.Left="0" Canvas.Top="0" Width="22" Height="22" Fill="#66FFFFFF" Stroke="White" StrokeThickness="1.5" Opacity="0">
+                                            <Ellipse.RenderTransform>
+                                                <TranslateTransform x:Name="TapMove" X="520" Y="230"/>
+                                            </Ellipse.RenderTransform>
+                                        </Ellipse>
+                                    </Canvas>
+                                </Viewbox>
+                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,6,0,0">
+                                    <Ellipse x:Name="HelpDot1" Width="8" Height="8" Margin="5,0" Fill="{DynamicResource ToggleOff}"/>
+                                    <Ellipse x:Name="HelpDot2" Width="8" Height="8" Margin="5,0" Fill="{DynamicResource ToggleOff}"/>
+                                    <Ellipse x:Name="HelpDot3" Width="8" Height="8" Margin="5,0" Fill="{DynamicResource ToggleOff}"/>
+                                    <Ellipse x:Name="HelpDot4" Width="8" Height="8" Margin="5,0" Fill="{DynamicResource ToggleOff}"/>
+                                </StackPanel>
+                                <TextBlock x:Name="HelpCaption" FontSize="17" Foreground="{DynamicResource Text}" TextAlignment="Center" TextWrapping="Wrap"
+                                           Margin="0,12,0,0" MinHeight="48"/>
+                            </StackPanel>
+                        </Border>
+                        <TextBlock Text="Connect over Wi-Fi" Style="{StaticResource SectionTitle}"/>
+                        <TextBlock FontSize="16" LineHeight="26" TextWrapping="Wrap" Foreground="{DynamicResource Text}"
+                                   Text="Put the iPhone and this laptop on the same Wi-Fi (or turn on the iPhone's Personal Hotspot and join it). Open Control Center on the iPhone, tap Screen Mirroring and choose the HopCast device."/>
+                        <TextBlock Text="Connect with a cable" Style="{StaticResource SectionTitle}"/>
+                        <TextBlock FontSize="16" LineHeight="26" TextWrapping="Wrap" Foreground="{DynamicResource Text}"
+                                   Text="Plug the iPhone into the laptop with a USB cable, then on the iPhone turn on Settings > Personal Hotspot > Allow Others to Join. The iPhone appears as a network adapter, and mirroring then travels over the cable. HopCast only shows Wired USB when the connection really uses that cable. The cable also charges the phone."/>
+                        <TextBlock Text="If the iPhone does not see HopCast" Style="{StaticResource SectionTitle}"/>
+                        <TextBlock FontSize="16" LineHeight="26" TextWrapping="Wrap" Foreground="{DynamicResource Text}"
+                                   Text="Allow HopCast through the Windows firewall for private networks when Windows asks. Some campus and guest Wi-Fi networks block devices from talking to each other; use the iPhone hotspot or the cable instead. Streaming services such as Netflix show a black picture when mirrored; that protection cannot be bypassed."/>
+                        <TextBlock Text="Support" Style="{StaticResource SectionTitle}"/>
+                        <Button Style="{StaticResource SecondaryButton}" Content="Copy diagnostics" Click="CopyDiagnostics_Click" HorizontalAlignment="Left"/>
+                        <TextBlock x:Name="HelpNote" FontSize="14" Foreground="{DynamicResource TextMuted}" Margin="0,10,0,0"/>
+                        <TextBlock x:Name="AboutText" FontSize="13" Foreground="{DynamicResource TextMuted}" Margin="0,30,0,0" TextWrapping="Wrap"/>
+                    </StackPanel>
+                    </Grid>
+                </ScrollViewer>
+
+                <!-- caption buttons (always on top of the pages) -->
+                <StackPanel x:Name="CaptionButtons" HorizontalAlignment="Right" VerticalAlignment="Top" Orientation="Horizontal"
+                            shell:WindowChrome.IsHitTestVisibleInChrome="True" Margin="0,4,6,0">
+                    <Button Style="{StaticResource CaptionButton}" Content="&#xE921;" Click="Minimize_Click"/>
+                    <Button x:Name="MaxButton" Style="{StaticResource CaptionButton}" Content="&#xE922;" Click="Maximize_Click"/>
+                    <Button Style="{StaticResource CaptionClose}" Content="&#xE8BB;" Click="Close_Click"/>
+                </StackPanel>
+            </Grid>
+        </Grid>
+
+        <!-- ============================== full screen ============================== -->
+        <Grid x:Name="FullLayer" Visibility="Collapsed" Background="Black" MouseMove="Full_MouseMove"
+              MouseWheel="Full_MouseWheel" MouseLeftButtonDown="Full_MouseDown" MouseLeftButtonUp="Full_MouseUp">
+            <Grid x:Name="PhoneHostFull"/>
+            <Border shell:WindowChrome.IsHitTestVisibleInChrome="True" x:Name="FullBack" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="26,22,0,0" Padding="14,9"
+                    CornerRadius="16" Background="{DynamicResource OverlayBg}" Cursor="Hand" Opacity="0" MouseLeftButtonUp="FullBack_Click">
+                <StackPanel Orientation="Horizontal">
+                    <TextBlock Text="&#xE72B;" FontFamily="{StaticResource IconFont}" FontSize="16" Foreground="White" VerticalAlignment="Center"/>
+                    <Image Source="Assets/hopcast_bunny.png" Width="30" Height="30" Margin="12,0,0,0" RenderOptions.BitmapScalingMode="NearestNeighbor"/>
+                    <TextBlock Text="Devices" Foreground="White" FontSize="16" VerticalAlignment="Center" Margin="10,0,2,0"/>
+                </StackPanel>
+            </Border>
+            <Border shell:WindowChrome.IsHitTestVisibleInChrome="True" x:Name="FullBar" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,36" Padding="8"
+                    CornerRadius="22" Background="{DynamicResource OverlayBg}" Opacity="0">
+                <StackPanel Orientation="Horizontal">
+                    <Button Style="{StaticResource BarButton}" Content="Exit Full Screen" Click="Full_Click"/>
+                    <Button x:Name="FullZoomOut" Style="{StaticResource BarButton}" Content="Zoom out" Click="ZoomOut_Click" Visibility="Collapsed"/>
+                    <Button x:Name="FullZoomIn" Style="{StaticResource BarButton}" Content="Zoom in" Click="ZoomIn_Click" Visibility="Collapsed"/>
+                    <Button x:Name="FullZoomFit" Style="{StaticResource BarButton}" Content="Fit" Click="ZoomFit_Click" Visibility="Collapsed"/>
+                    <Button x:Name="FullMute" Style="{StaticResource BarButton}" Content="Mute" Click="Mute_Click"/>
+                    <Button x:Name="FullShot" Style="{StaticResource BarButton}" Content="Screenshot" Click="Shot_Click" Visibility="Collapsed"/>
+                    <Button x:Name="FullRecord" Style="{StaticResource BarButton}" Content="Record" Click="Record_Click" Visibility="Collapsed"/>
+                    <Button x:Name="FullClip" Style="{StaticResource BarButton}" Content="Save Clip" Click="Clip_Click" Visibility="Collapsed"/>
+                    <Button x:Name="FullDisc1" Style="{StaticResource BarButton}" Content="Disconnect" Click="Disconnect_Click"/>
+                    <Button x:Name="FullDisc2" Style="{StaticResource BarButton}" Content="Disconnect 2" Click="Disc2_Click" Visibility="Collapsed"/>
+                </StackPanel>
+            </Border>
+        </Grid>
+
+        <!-- ============================== PIN code ============================== -->
+        <Grid x:Name="PinOverlay" Visibility="Collapsed" Background="#99000000">
+            <Border HorizontalAlignment="Center" VerticalAlignment="Center" Padding="48,36" CornerRadius="28"
+                    Background="{DynamicResource CardBg}" BorderBrush="{DynamicResource CardBorder}" BorderThickness="1">
+                <StackPanel>
+                    <TextBlock x:Name="PinTitle" Text="Enter this code on your iPhone" FontSize="20" Foreground="{DynamicResource Text}" HorizontalAlignment="Center"/>
+                    <TextBlock x:Name="PinText" Text="0000" FontSize="72" FontWeight="Light" Foreground="{DynamicResource AccentBlue}"
+                               HorizontalAlignment="Center" Margin="0,14,0,18"/>
+                    <Button Style="{StaticResource SecondaryButton}" Content="Cancel" Click="PinCancel_Click" HorizontalAlignment="Center"/>
+                </StackPanel>
+            </Border>
+        </Grid>
+
+        <!-- ============================== message ============================== -->
+        <Border x:Name="Toast" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,44" Padding="22,13"
+                CornerRadius="15" Background="{DynamicResource PillBg}" Opacity="0" IsHitTestVisible="False" Cursor="Hand"
+                MouseLeftButtonUp="Toast_Click">
+            <TextBlock x:Name="ToastText" Foreground="White" FontSize="15"/>
+        </Border>
+
+        <!-- ============================== session report (Developer mode) ============================== -->
+        <Grid x:Name="ReportOverlay" Visibility="Collapsed" Background="#99000000">
+            <Border HorizontalAlignment="Center" VerticalAlignment="Center" Width="720" Padding="28,24" CornerRadius="24"
+                    Background="{DynamicResource CardBg}" BorderBrush="{DynamicResource CardBorder}" BorderThickness="1">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+                    <TextBlock x:Name="ReportTitle" FontSize="22" FontWeight="Light" Foreground="{DynamicResource Text}" Margin="0,0,0,14"/>
+                    <Border Grid.Row="1" Height="360" Background="{DynamicResource InputBg}" BorderBrush="{DynamicResource RowBorder}" BorderThickness="1" CornerRadius="12">
+                        <TextBox x:Name="ReportText" IsReadOnly="True" BorderThickness="0" Background="Transparent" Foreground="{DynamicResource Text}"
+                                 FontFamily="Consolas" FontSize="13" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" Padding="14"/>
+                    </Border>
+                    <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,16,0,0">
+                        <Button Style="{StaticResource SecondaryButton}" Content="Copy report" Click="ReportCopy_Click"/>
+                        <Button Style="{StaticResource SecondaryButton}" Content="Close" Click="ReportClose_Click" Margin="10,0,0,0"/>
+                    </StackPanel>
+                </Grid>
+            </Border>
+        </Grid>
+
+        <!-- ============================== startup animation ============================== -->
+        <Grid x:Name="SplashLayer" Background="{DynamicResource WindowBg}">
+            <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
+                <Grid Width="140" Height="160">
+                    <Ellipse x:Name="SplashShadow" Width="86" Height="12" VerticalAlignment="Bottom" HorizontalAlignment="Center" Fill="Black" Opacity="0" RenderTransformOrigin="0.5,0.5">
+                        <Ellipse.RenderTransform>
+                            <ScaleTransform x:Name="SplashShadowScale" ScaleX="1" ScaleY="1"/>
+                        </Ellipse.RenderTransform>
+                    </Ellipse>
+                    <Image x:Name="SplashLogo" Source="Assets/hopcast_logo.png" Width="112" Height="112" VerticalAlignment="Top" HorizontalAlignment="Center"
+                           Opacity="0" RenderOptions.BitmapScalingMode="NearestNeighbor">
+                        <Image.Clip>
+                            <RectangleGeometry Rect="0,0,112,112" RadiusX="28" RadiusY="28"/>
+                        </Image.Clip>
+                    </Image>
+                </Grid>
+                <TextBlock x:Name="SplashWord" Text="HopCast" FontSize="34" FontWeight="Light" Foreground="{DynamicResource Text}"
+                           HorizontalAlignment="Center" Margin="0,10,0,0" Opacity="0"/>
+            </StackPanel>
+        </Grid>
+    </Grid>
+</Window>

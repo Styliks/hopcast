@@ -1,0 +1,16 @@
+# build output
+bin/
+obj/
+HopCast/native/
+installer/publish/
+installer/Output/
+engine/*.dll
+engine/*.o
+*.exe
+*.dll
+# editors and OS
+.vs/
+.vscode/
+*.user
+Thumbs.db
+.DS_Store

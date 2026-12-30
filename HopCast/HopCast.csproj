@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <PlatformTarget>x64</PlatformTarget>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <RootNamespace>HopCast</RootNamespace>
+    <AssemblyName>HopCast</AssemblyName>
+    <ApplicationIcon>Assets\hopcast.ico</ApplicationIcon>
+    <Version>0.6.2</Version>
+  </PropertyGroup>
+  <ItemGroup>
+    <Resource Include="Assets\hopcast_logo.png" />
+    <Resource Include="Assets\hopcast.ico" />
+    <Resource Include="Assets\hopcast_bunny.png" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- everything build_all.sh collected (engine DLL, UxPlay, FFmpeg and friends) goes next to the program -->
+    <None Include="native\**\*.*" CopyToOutputDirectory="PreserveNewest" Link="%(Filename)%(Extension)" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,442 @@
+diff --git a/uxplay.cpp b/uxplay.cpp
+index 5ad4e39..24c6608 100644
+--- a/uxplay.cpp
++++ b/uxplay.cpp
+@@ -73,6 +73,7 @@
+ #include "renderers/video_renderer.h"
+ #include "renderers/audio_renderer.h"
+ #include "renderers/mux_renderer.h"
++#include "vout.h"
+ #ifdef DBUS
+ #include <dbus/dbus.h>
+ #endif
+@@ -114,6 +115,8 @@ static std::string videosink = "autovideosink";
+ static std::string videosink_options = "";
+ static videoflip_t videoflip[2] = { NONE , NONE };
+ static bool use_video = true;
++static unsigned int vout_port = 0;
++static unsigned short vout_spf = 0;   /* audio samples per frame of the current audio stream */   /* -vout PORT: send video frames to the mirror viewer instead of a window */
+ static unsigned char compression_type = 0;
+ static std::string audiosink = "autoaudiosink";
+ static int  audiodelay = -1;
+@@ -1197,6 +1200,8 @@ static void print_info (char *name) {
+     printf("-ble [fn] For BluetoothLE beacon: write data to file ~/.uxplay.ble\n");
+     printf("          optional: write to file \"fn\" (\"fn\" = \"off\" to cancel)\n");
+     printf("-d [n]    Enable debug logging; optional: n=1 to skip normal packet data\n");
++    printf("-vout n   Send video and audio to the mirror viewer listening on 127.0.0.1:n\n");
++    printf("          (no UxPlay video window or audio output; the viewer shows and plays them)\n");
+     printf("-vdmp [n] Dump h264 video output to \"fn.h264\"; fn=\"videodump\",change\n");
+     printf("          with \"-vdmp [n] filename\". If [n] is given, file fn.x.h264\n");
+     printf("          x=1,2,.. opens whenever a new SPS/PPS NAL arrives, and <=n\n");
+@@ -1936,6 +1941,15 @@ static void parse_arguments (int argc, char *argv[]) {
+                     exit(1);
+                 }   		
+             }
++        } else if (arg == "-vout") {
++            unsigned int n = 65535;
++            if (i < argc - 1 && get_value(argv[i+1], &n)) {
++                vout_port = n;
++                i++;
++            } else {
++                fprintf(stderr, "invalid \"-vout %s\"; -vout needs a port number 1-65535\n", (i < argc - 1 ? argv[i+1] : ""));
++                exit(1);
++            }
+         } else if (arg == "-mp4"){
+             mux_to_file = true;
+             if (i < argc - 1 && *argv[i+1] != '-') {
+@@ -2679,6 +2693,7 @@ extern "C" int video_set_codec_and_size(void *cls, video_codec_t codec, unsigned
+ }
+ 
+ extern "C" void display_pin(void *cls, char *pin) {
++    LOGI("HOPCAST_PIN %s", pin);   /* machine-readable line for the HopCast app */
+     int margin = 10;
+     int spacing = 3;
+     char *image = create_pin_display(pin, margin, spacing);
+@@ -2785,6 +2800,11 @@ extern "C" void report_client_request(void *cls, char *deviceid, char * model, c
+ }
+ 
+ extern "C" void audio_process (void *cls, raop_ntp_t *ntp, audio_decode_struct *data) {
++    if (vout_port) {
++        int64_t receipt_latency = 0;
++        if (data->ntp_time_local) receipt_latency = (int64_t) get_local_time() - (int64_t) data->ntp_time_local;
++        vout_send_msg(VOUT_KIND_AUDIO, data->ct, vout_spf, data->data, data->data_len, receipt_latency);
++    }
+     if (dump_audio) {
+         dump_audio_to_file(data->data, data->data_len, (data->data)[0] & 0xf0);
+     }
+@@ -2820,6 +2840,11 @@ extern "C" void audio_process (void *cls, raop_ntp_t *ntp, audio_decode_struct *
+ }
+ 
+ extern "C" void video_process (void *cls, raop_ntp_t *ntp, video_decode_struct *data) {
++    if (vout_port) {
++        int64_t receipt_latency = 0;
++        if (data->ntp_time_local) receipt_latency = (int64_t) get_local_time() - (int64_t) data->ntp_time_local;
++        vout_send_frame(data->is_h265 ? 1 : 0, data->data, data->data_len, receipt_latency);
++    }
+     if (dump_video) {
+         dump_video_to_file(data->data, data->data_len);
+     }
+@@ -2868,6 +2893,7 @@ extern "C" void video_resume (void *cls) {
+ 
+ 
+ extern "C" void audio_flush (void *cls) {
++    if (vout_port) vout_send_msg(VOUT_KIND_AUDIO_FLUSH, 0, 0, NULL, 0, 0);
+     if (use_audio) {
+         audio_renderer_flush();
+     }
+@@ -2886,6 +2912,7 @@ extern "C" double audio_set_client_volume(void *cls) {
+ //callback from RAOP_SET_PARAMETER "volume" handler
+ extern "C" void audio_set_volume (void *cls, float volume) {
+     double db, db_flat, frac, gst_volume;
++    if (vout_port) vout_send_volume(volume);
+     if (!use_audio) {
+       return;
+     }
+@@ -2936,6 +2963,10 @@ extern "C" void audio_set_volume (void *cls, float volume) {
+ extern "C" void audio_get_format (void *cls, unsigned char *ct, unsigned short *spf, bool *usingScreen, bool *isMedia, uint64_t *audioFormat) {
+     unsigned char type;
+     LOGI("ct=%d spf=%d usingScreen=%d isMedia=%d  audioFormat=0x%lx",*ct, *spf, *usingScreen, *isMedia, (unsigned long) *audioFormat);
++    if (vout_port) {
++        vout_spf = *spf;
++        vout_send_msg(VOUT_KIND_AUDIO_START, *ct, *spf, NULL, 0, 0);
++    }
+     switch (*ct) {
+     case 2:
+         type = 0x20;
+@@ -3563,13 +3594,21 @@ int main (int argc, char *argv[]) {
+     }
+ #endif
+ 
++    if (vout_port) {
++        videosink = "0";   /* no local video window: the viewer program shows the picture */
++        vout_set_port((unsigned short) vout_port);
++        use_audio = false;   /* UxPlay's own audio output is off: the viewer decodes and plays the audio */
++        dump_audio = false;
++        LOGI("video and audio will be sent to the viewer on 127.0.0.1:%u", vout_port);
++    }
++
+     if (videosink == "0") {
+         use_video = false;
+ 	videosink.erase();
+         videosink.append("fakesink");
+ 	videosink_options.erase();
+ 	LOGI("video_disabled");
+-        display[3] = 1; /* set fps to 1 frame per sec when no video will be shown */
++        if (!vout_port) display[3] = 1; /* set fps to 1 frame per sec when no video will be shown */
+     }
+ 
+     if (fullscreen && use_video) {
+@@ -3660,7 +3699,8 @@ int main (int argc, char *argv[]) {
+         append_hostname(server_name);
+     }
+ 
+-    if (!gstreamer_init()) {
++    /* with -vout neither video nor audio uses GStreamer, so do not require its plugin files */
++    if (!vout_port && !gstreamer_init()) {
+         LOGE ("stopping");
+         exit (1);
+     }
+diff --git a/vout.h b/vout.h
+new file mode 100644
+index 0000000..bbae0cc
+--- /dev/null
++++ b/vout.h
+@@ -0,0 +1,243 @@
++/* vout.h - sends the phone's video, audio and control events to a local viewer program over TCP
++ * (127.0.0.1:port). Header-only, used by uxplay.cpp when started with "-vout PORT".
++ * The viewer listens; UxPlay connects (and reconnects once per second while no viewer is running).
++ *
++ * Thread safety: UxPlay calls these from several threads (video, audio, control), so every entry
++ * point takes one lock. (v0.3 lacked it and corrupted messages when audio and video overlapped.)
++ *
++ * Recovery: the phone sends a full picture (key frame) only rarely, so a viewer that joins late or
++ * reconnects could not decode anything. We therefore keep every video frame since the last key
++ * frame (up to a size cap) and replay them first whenever a viewer (re)connects. */
++#ifndef VOUT_H
++#define VOUT_H
++#include <stdint.h>
++#include <stdio.h>
++#include <stdlib.h>
++#include <string.h>
++#include <mutex>
++#include <vector>
++#include "vout_proto.h"
++
++#ifdef _WIN32
++  #include <winsock2.h>
++  #include <ws2tcpip.h>
++  typedef SOCKET vout_sock_t;
++  #define VOUT_INVALID INVALID_SOCKET
++  #define VOUT_CLOSE closesocket
++  #define VOUT_SEND_FLAGS 0
++#else
++  #include <sys/socket.h>
++  #include <sys/types.h>
++  #include <netinet/in.h>
++  #include <netinet/tcp.h>
++  #include <arpa/inet.h>
++  #include <unistd.h>
++  #include <time.h>
++  typedef int vout_sock_t;
++  #define VOUT_INVALID (-1)
++  #define VOUT_CLOSE close
++  #ifdef MSG_NOSIGNAL
++    #define VOUT_SEND_FLAGS MSG_NOSIGNAL
++  #else
++    #define VOUT_SEND_FLAGS 0
++  #endif
++#endif
++
++#define VOUT_GOP_CACHE_MAX (48u * 1024u * 1024u)   /* replay cache cap */
++
++struct vout_cached_frame {
++    std::vector<uint8_t> data;
++    int is_h265;
++};
++
++struct vout_state_t {
++    std::mutex mtx;
++    vout_sock_t sock = VOUT_INVALID;
++    unsigned short port = 0;
++    uint64_t last_try_ms = 0;
++    std::vector<uint8_t> buf;
++    int wsa_started = 0;
++    /* replay state */
++    std::vector<vout_cached_frame> gop;
++    size_t gop_bytes = 0;
++    bool gop_valid = false;
++    bool have_audio_start = false;
++    int audio_ct = 0, audio_spf = 0;
++    bool have_volume = false;
++    float volume = 0;
++    unsigned long frames_replayed = 0;
++};
++
++static vout_state_t g_vout;
++
++static inline uint64_t vout_now_ms(void) {
++#ifdef _WIN32
++    return (uint64_t)GetTickCount64();
++#else
++    struct timespec ts;
++    clock_gettime(CLOCK_MONOTONIC, &ts);
++    return (uint64_t)ts.tv_sec * 1000u + (uint64_t)ts.tv_nsec / 1000000u;
++#endif
++}
++
++static inline void vout_set_port(unsigned short port) {
++    std::lock_guard<std::mutex> lk(g_vout.mtx);
++    g_vout.port = port;
++}
++
++/* ---- everything below with the suffix _locked must be called with g_vout.mtx held ---- */
++
++static inline void vout_close_locked(void) {
++    if (g_vout.sock != VOUT_INVALID) { VOUT_CLOSE(g_vout.sock); g_vout.sock = VOUT_INVALID; }
++}
++
++static inline int vout_try_connect_locked(void) {
++    uint64_t now = vout_now_ms();
++    if (g_vout.last_try_ms && now - g_vout.last_try_ms < 1000) return 0;   /* retry once per second */
++    g_vout.last_try_ms = now ? now : 1;
++#ifdef _WIN32
++    if (!g_vout.wsa_started) { WSADATA w; if (WSAStartup(MAKEWORD(2, 2), &w) != 0) return 0; g_vout.wsa_started = 1; }
++#endif
++    vout_sock_t s = socket(AF_INET, SOCK_STREAM, 0);
++    if (s == VOUT_INVALID) return 0;
++    struct sockaddr_in a;
++    memset(&a, 0, sizeof(a));
++    a.sin_family = AF_INET;
++    a.sin_port = htons(g_vout.port);
++    a.sin_addr.s_addr = htonl(0x7f000001u);                                 /* 127.0.0.1 */
++    if (connect(s, (struct sockaddr *)&a, sizeof(a)) != 0) { VOUT_CLOSE(s); return 0; }
++    int one = 1;
++    setsockopt(s, IPPROTO_TCP, TCP_NODELAY, (const char *)&one, sizeof(one));
++#ifdef _WIN32
++    DWORD to = 5000;                                                        /* a stuck viewer must not stall AirPlay for long */
++    setsockopt(s, SOL_SOCKET, SO_SNDTIMEO, (const char *)&to, sizeof(to));
++#else
++    struct timeval to; to.tv_sec = 5; to.tv_usec = 0;
++    setsockopt(s, SOL_SOCKET, SO_SNDTIMEO, (const char *)&to, sizeof(to));
++#endif
++    g_vout.sock = s;
++    fprintf(stderr, "vout: connected to viewer on 127.0.0.1:%u\n", (unsigned)g_vout.port);
++    return 1;
++}
++
++static inline int vout_send_locked(int kind, int codec, int aux, const unsigned char *data, int len, int64_t latency_ns) {
++    if (g_vout.sock == VOUT_INVALID) return 0;
++    size_t total = (size_t)VOUT_HDR_SIZE + (size_t)len;
++    if (g_vout.buf.size() < total) g_vout.buf.resize(total + 65536);
++    vout_make_header(g_vout.buf.data(), (uint32_t)len, kind, codec, aux, latency_ns);
++    if (len > 0) memcpy(g_vout.buf.data() + VOUT_HDR_SIZE, data, (size_t)len);
++    size_t sent = 0;
++    while (sent < total) {
++        int n = (int)send(g_vout.sock, (const char *)g_vout.buf.data() + sent, (int)(total - sent), VOUT_SEND_FLAGS);
++        if (n <= 0) {
++            fprintf(stderr, "vout: viewer disconnected\n");
++            vout_close_locked();
++            return 0;
++        }
++        sent += (size_t)n;
++    }
++    return 1;
++}
++
++/* True if the Annex-B payload contains a key-frame NAL unit (H.264 IDR, or HEVC BLA/IDR/CRA). */
++static inline bool vout_has_key_nal(int is_h265, const uint8_t *d, int len) {
++    for (int i = 0; i + 3 < len; ++i) {
++        if (d[i] == 0 && d[i + 1] == 0 && d[i + 2] == 1) {
++            uint8_t b = d[i + 3];
++            if (is_h265) { int t = (b >> 1) & 0x3f; if (t >= 16 && t <= 21) return true; }
++            else if ((b & 0x1f) == 5) return true;
++            i += 2;
++        }
++    }
++    return false;
++}
++
++static inline void vout_cache_update_locked(int is_h265, const unsigned char *data, int len) {
++    if (vout_has_key_nal(is_h265, data, len)) {
++        g_vout.gop.clear();
++        g_vout.gop_bytes = 0;
++        g_vout.gop_valid = true;
++    }
++    if (!g_vout.gop_valid) return;
++    vout_cached_frame f;
++    f.data.assign(data, data + len);
++    f.is_h265 = is_h265;
++    g_vout.gop.push_back(std::move(f));
++    g_vout.gop_bytes += (size_t)len;
++    if (g_vout.gop_bytes > VOUT_GOP_CACHE_MAX) {   /* too long since the last key frame: give up until the next one */
++        g_vout.gop.clear();
++        g_vout.gop_bytes = 0;
++        g_vout.gop_valid = false;
++    }
++}
++
++/* A viewer just connected: bring it up to date. Returns 1 if everything was sent. */
++static inline int vout_replay_locked(void) {
++    if (g_vout.have_audio_start &&
++        !vout_send_locked(VOUT_KIND_AUDIO_START, g_vout.audio_ct, g_vout.audio_spf, NULL, 0, 0)) return 0;
++    if (g_vout.have_volume) {
++        uint32_t bits; unsigned char b[4];
++        memcpy(&bits, &g_vout.volume, 4);
++        vout_put32(b, bits);
++        if (!vout_send_locked(VOUT_KIND_VOLUME, 0, 0, b, 4, 0)) return 0;
++    }
++    if (g_vout.gop_valid) {
++        for (size_t i = 0; i < g_vout.gop.size(); ++i) {
++            vout_cached_frame &f = g_vout.gop[i];
++            if (!vout_send_locked(VOUT_KIND_VIDEO, f.is_h265 ? 1 : 0, 0, f.data.data(), (int)f.data.size(), 0)) return 0;
++            g_vout.frames_replayed++;
++        }
++        fprintf(stderr, "vout: replayed %u cached frames to the new viewer\n", (unsigned)g_vout.gop.size());
++    }
++    return 1;
++}
++
++/* ---- public entry points (thread safe) ---- */
++
++static inline void vout_close(void) {
++    std::lock_guard<std::mutex> lk(g_vout.mtx);
++    vout_close_locked();
++}
++
++/* Audio frames and control messages. Returns 1 if sent, 0 if no viewer is connected. */
++static inline int vout_send_msg(int kind, int codec, int aux, const unsigned char *data, int len, int64_t latency_ns) {
++    std::lock_guard<std::mutex> lk(g_vout.mtx);
++    if (!g_vout.port || len < 0 || (len > 0 && !data)) return 0;
++    if (kind == VOUT_KIND_AUDIO_START) { g_vout.have_audio_start = true; g_vout.audio_ct = codec; g_vout.audio_spf = aux; }
++    bool replayed = false;
++    if (g_vout.sock == VOUT_INVALID) {
++        if (!vout_try_connect_locked()) return 0;
++        if (!vout_replay_locked()) return 0;
++        replayed = true;
++    }
++    /* the replay already delivered the remembered start/volume state: do not send it twice */
++    if (replayed && (kind == VOUT_KIND_AUDIO_START || kind == VOUT_KIND_VOLUME)) return 1;
++    return vout_send_locked(kind, codec, aux, data, len, latency_ns);
++}
++
++/* One video frame. It is always remembered for replay; sent now if a viewer is connected. */
++static inline int vout_send_frame(int is_h265, const unsigned char *data, int len, int64_t latency_ns) {
++    if (len <= 0 || !data) return 0;
++    std::lock_guard<std::mutex> lk(g_vout.mtx);
++    if (!g_vout.port) return 0;
++    vout_cache_update_locked(is_h265, data, len);
++    if (g_vout.sock == VOUT_INVALID) {
++        if (!vout_try_connect_locked()) return 0;
++        return vout_replay_locked();          /* the replay already contains this frame */
++    }
++    return vout_send_locked(VOUT_KIND_VIDEO, is_h265 ? 1 : 0, 0, data, len, latency_ns);
++}
++
++static inline int vout_send_volume(float db) {
++    {
++        std::lock_guard<std::mutex> lk(g_vout.mtx);
++        g_vout.have_volume = true;
++        g_vout.volume = db;
++    }
++    uint32_t bits;
++    unsigned char b[4];
++    memcpy(&bits, &db, 4);
++    vout_put32(b, bits);
++    return vout_send_msg(VOUT_KIND_VOLUME, 0, 0, b, 4, 0);
++}
++#endif
+diff --git a/vout_proto.h b/vout_proto.h
+new file mode 100644
+index 0000000..3aece54
+--- /dev/null
++++ b/vout_proto.h
+@@ -0,0 +1,49 @@
++/* vout_proto.h - wire format between the UxPlay host (sender) and the mirror viewer (receiver).
++ * One message per video frame / audio frame / control event. All numbers little-endian.
++ *   bytes 0-3   magic "MIRV"
++ *   bytes 4-7   payload length (u32)
++ *   byte  8     codec: video: 0 = H.264, 1 = H.265/HEVC.  audio: AirPlay "ct" (2 = ALAC, 4 = AAC-LC, 8 = AAC-ELD)
++ *   byte  9     kind (see VOUT_KIND_*)
++ *   bytes 10-11 aux (u16): audio samples-per-frame for audio messages, else 0
++ *   bytes 12-19 receipt latency in nanoseconds (i64): UxPlay's "now" minus the phone's frame stamp
++ *               mapped to our clock (negative: the phone stamps frames ahead of time). 0 = unknown.
++ *   payload     video: Annex-B data for one frame (parameter sets in-band when the stream starts/changes)
++ *               audio: one decrypted audio frame
++ *               volume: float32 dB (AirPlay scale, -30..0, -144 = mute)
++ */
++#ifndef VOUT_PROTO_H
++#define VOUT_PROTO_H
++#include <stdint.h>
++
++#define VOUT_HDR_SIZE 20
++#define VOUT_MAX_PAYLOAD (64u * 1024u * 1024u)
++
++#define VOUT_KIND_VIDEO       0
++#define VOUT_KIND_AUDIO       1
++#define VOUT_KIND_VOLUME      2
++#define VOUT_KIND_AUDIO_FLUSH 3
++#define VOUT_KIND_AUDIO_START 4
++
++static inline void vout_put32(uint8_t *p, uint32_t v) {
++    p[0] = (uint8_t)v; p[1] = (uint8_t)(v >> 8); p[2] = (uint8_t)(v >> 16); p[3] = (uint8_t)(v >> 24);
++}
++static inline uint32_t vout_get32(const uint8_t *p) {
++    return (uint32_t)p[0] | ((uint32_t)p[1] << 8) | ((uint32_t)p[2] << 16) | ((uint32_t)p[3] << 24);
++}
++static inline void vout_put64(uint8_t *p, uint64_t v) {
++    vout_put32(p, (uint32_t)v); vout_put32(p + 4, (uint32_t)(v >> 32));
++}
++static inline uint64_t vout_get64(const uint8_t *p) {
++    return (uint64_t)vout_get32(p) | ((uint64_t)vout_get32(p + 4) << 32);
++}
++static inline void vout_make_header(uint8_t *h, uint32_t payload_len, int kind, int codec, int aux, int64_t latency_ns) {
++    h[0] = 'M'; h[1] = 'I'; h[2] = 'R'; h[3] = 'V';
++    vout_put32(h + 4, payload_len);
++    h[8] = (uint8_t)codec; h[9] = (uint8_t)kind;
++    h[10] = (uint8_t)aux; h[11] = (uint8_t)(aux >> 8);
++    vout_put64(h + 12, (uint64_t)latency_ns);
++}
++static inline int vout_header_ok(const uint8_t *h) {
++    return h[0] == 'M' && h[1] == 'I' && h[2] == 'R' && h[3] == 'V' && vout_get32(h + 4) <= VOUT_MAX_PAYLOAD && h[9] <= VOUT_KIND_AUDIO_START;
++}
++#endif
